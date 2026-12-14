@@ -1,0 +1,409 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Golf trip cost</title>
+<meta name="claude:search" content="A phone-friendly calculator that estimates what a day's golf will cost: fuel for the drive (one way or return), green fee, extras such as buggy or lunch, split between players sharing the car. Pick a start place, a course and a vehicle; distances and green fees are remembered. Compares courses by total cost. Travel cost calculator for golf courses.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one narrow column, result card pinned first, inputs grouped under it, comparison last. */
+:root{
+  --bg:#eef3ee; --surface:#ffffff; --ink:#12241a; --muted:#5a6b60; --line:#d3ddd4;
+  --accent:#1d6a43; --accent-ink:#ffffff; --flag:#b8501c; --soft:#e2ede4;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-display:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1a14; --surface:#16251c; --ink:#e6efe8; --muted:#9bb0a2; --line:#2a3e31;
+  --accent:#58c28a; --accent-ink:#08150d; --flag:#f0a06b; --soft:#1d3226; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1a14; --surface:#16251c; --ink:#e6efe8; --muted:#9bb0a2; --line:#2a3e31;
+  --accent:#58c28a; --accent-ink:#08150d; --flag:#f0a06b; --soft:#1d3226; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.45;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--font-display);font-size:1.5rem;margin:0;letter-spacing:-.01em}
+h2{font-family:var(--font-display);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 12px;font-weight:500}
+.sub{color:var(--muted);margin:2px 0 0;font-size:.9rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.result{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.result h2{color:inherit;opacity:.8}
+.big{font-family:var(--font-display);font-weight:700;font-size:2.6rem;line-height:1;font-variant-numeric:tabular-nums}
+.big small{font-size:1rem;font-weight:500;opacity:.85;margin-left:6px}
+.rows{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-top:14px;font-variant-numeric:tabular-nums;font-size:.95rem}
+.rows span:nth-child(even){text-align:right;font-weight:600}
+.rows .dim{opacity:.8;font-weight:400}
+.hint{margin:10px 0 0;font-size:.85rem;opacity:.9}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field.full{grid-column:1/-1}
+label,.lab{font-size:.8rem;color:var(--muted);font-weight:500}
+select,input[type=number],input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+select:focus,input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-weight:500;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.link{background:none;border:0;color:var(--accent);padding:6px 0;min-height:0;text-decoration:underline}
+.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.row>.field{flex:1 1 120px}
+.stepper{display:flex;gap:6px;align-items:center}
+.stepper button{width:44px;height:46px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font-size:1.2rem;cursor:pointer}
+.stepper output{min-width:2ch;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.note{font-size:.8rem;color:var(--muted);margin:8px 0 0}
+.saved{color:var(--accent);font-weight:600}
+.flag{color:var(--flag)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.92rem}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:right;font-weight:500;padding:0 0 8px}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 0;border-top:1px solid var(--line);text-align:right}
+td:first-child{padding-right:8px;word-break:break-word}
+tr.cur td:first-child{font-weight:600;color:var(--accent)}
+.scroll{overflow-x:auto}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+.dist-line{align-items:center;display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:.92rem}
+@media (prefers-reduced-motion:no-preference){.big{transition:opacity .15s}}
+</style>
+
+<main>
+  <header>
+    <h1>Golf trip cost</h1>
+    <p class="sub" id="sub">Fuel, green fee and extras for a day out.</p>
+  </header>
+
+  <div class="seg" role="group" aria-label="What are you costing">
+    <button type="button" id="mGolf" aria-pressed="true">Golf round</button>
+    <button type="button" id="mTrip" aria-pressed="false">Any journey</button>
+  </div>
+
+  <section class="panel result" aria-live="polite">
+    <h2>Your spend</h2>
+    <div class="big"><span id="outPer">€0.00</span><small id="outPerLbl">per person</small></div>
+    <div class="rows" id="rows"></div>
+    <p class="hint" id="hint"></p>
+  </section>
+
+  <section class="panel">
+    <h2>The trip</h2>
+    <div class="grid">
+      <div class="field full">
+        <label for="from" id="fromLbl">Travelling from</label>
+        <select id="from"></select>
+        <input id="fromTxt" type="text" list="fromList" autocomplete="off" placeholder="Town or address" hidden>
+        <datalist id="fromList"></datalist>
+      </div>
+      <div class="field full">
+        <label for="course" id="courseLbl">Course</label>
+        <select id="course"></select>
+        <input id="toTxt" type="text" list="toList" autocomplete="off" placeholder="Town or address" hidden>
+        <datalist id="toList"></datalist>
+      </div>
+      <div class="field">
+        <label for="dist">Distance one way (km)</label>
+        <input id="dist" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 85">
+      </div>
+      <div class="field">
+        <span class="lab">Journey</span>
+        <div class="seg" role="group" aria-label="Journey type">
+          <button type="button" id="oneway" aria-pressed="false">One way</button>
+          <button type="button" id="return" aria-pressed="true">Return</button>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="distNote"></p>
+    <p class="note"><a id="mapsLink" href="https://www.google.com/maps" target="_blank" rel="noopener">Check the route in Google Maps</a> and read off the distance, then type it in above.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Car and fuel</h2>
+    <div class="grid">
+      <div class="field full">
+        <label for="vehicle">Vehicle</label>
+        <select id="vehicle"></select>
+      </div>
+      <div class="field">
+        <label for="cons">Consumption (L/100 km)</label>
+        <input id="cons" type="number" inputmode="decimal" min="0" step="any">
+      </div>
+      <div class="field">
+        <label for="fuel">Fuel price (€/L)</label>
+        <input id="fuel" type="number" inputmode="decimal" min="0" step="any">
+      </div>
+      <div class="field full">
+        <span class="lab">Players sharing the car</span>
+        <div class="stepper">
+          <button type="button" id="pMinus" aria-label="One fewer player">−</button>
+          <output id="people">1</output>
+          <button type="button" id="pPlus" aria-label="One more player">+</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="costH">On the course</h2>
+    <div class="grid">
+      <div class="field" id="feeField">
+        <label for="fee">Green fee per player (€)</label>
+        <input id="fee" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="extras" id="extrasLbl">Buggy, lunch, drinks (€)</label>
+        <input id="extras" type="number" inputmode="decimal" min="0" step="any" placeholder="0">
+      </div>
+    </div>
+    <p class="note" id="feeNote">The green fee is remembered for each course.</p>
+    <details style="margin-top:12px" id="memBox">
+      <summary>Membership per round</summary>
+      <div class="grid" style="margin-top:10px">
+        <div class="field">
+          <label for="memFee">Annual fee (€)</label>
+          <input id="memFee" type="number" inputmode="decimal" min="0" step="any">
+        </div>
+        <div class="field">
+          <label for="memRounds">Rounds per year</label>
+          <input id="memRounds" type="number" inputmode="decimal" min="1" step="1">
+        </div>
+      </div>
+      <p class="note" id="memOut"></p>
+      <button type="button" class="btn" id="useMem" style="margin-top:8px">Use as green fee for this course</button>
+    </details>
+  </section>
+
+  <section class="panel">
+    <h2 id="cmpH">Compare courses from here</h2>
+    <div class="scroll"><table id="cmp"></table></div>
+    <p class="note" id="cmpNote"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Your lists</h2>
+    <details>
+      <summary>Add a place, course, destination or vehicle</summary>
+      <div class="row" style="margin-top:10px">
+        <div class="field"><label for="addFrom">New starting place</label><input id="addFrom" type="text" autocomplete="off"></div>
+        <button type="button" class="btn" id="addFromBtn">Add</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="field"><label for="addCourse" id="addCourseLbl">New course</label><input id="addCourse" type="text" autocomplete="off"></div>
+        <button type="button" class="btn" id="addCourseBtn">Add</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="field"><label for="addVeh">New vehicle</label><input id="addVeh" type="text" autocomplete="off"></div>
+        <div class="field" style="flex:0 1 110px"><label for="addVehCons">L/100 km</label><input id="addVehCons" type="number" inputmode="decimal" step="any"></div>
+        <button type="button" class="btn" id="addVehBtn">Add</button>
+      </div>
+    </details>
+    <details style="margin-top:12px">
+      <summary>Remove a saved place</summary>
+      <div class="row" style="margin-top:10px">
+        <div class="field"><label for="rmSel">Place</label><select id="rmSel"></select></div>
+        <button type="button" class="btn" id="rmBtn">Remove</button>
+      </div>
+      <p class="note">Removing a place also removes its saved distances, and its green fee if it is a course.</p>
+    </details>
+    <details style="margin-top:12px">
+      <summary>Saved distances</summary>
+      <div id="distList" style="margin-top:8px"></div>
+    </details>
+    <p class="note" id="storeNote"></p>
+  </section>
+</main>
+
+<script>
+(function(){
+  var KEY='golf-trip-cost.v1';
+  var defaults={
+    froms:['Albox','Locaiba','Vera','Cuevas del Almanzora','Newbury','Wantage','Newquay'],
+    courses:['Alboran Golf','Altaona Golf Course','Altorreal Golf Club','Desert Springs Golf Club','Dusseldorfer Golf Club','El Valle Golf','Elmpter Wald Golf Club','Golf Las Pinaillas','Gourock Golf Club','Hacienda de Riquelme','Hacienda del Alamo','La Finca Golf','La Torre','Las Ramblas','Lo Romero Golf','Newbury & Crookham Golf Club','Oxford Golf Club','Perranporth Golf Club','Roda Golf','Royal Cinque Ports Golf Club','Trevose Golf Club','Truro Golf Club','Valle del Este Golf Resort','La Envia Golf','Golf Playa Serena','Golf Almerimar','Saurines Golf Club'],
+    vehicles:[{n:'Mercedes CLS 320CDI',c:7.6},{n:'Mercedes GLC 220D 4 Matic',c:5.3},{n:'Hyundai Terracan 4WD',c:8.7}],
+    fees:{}, dist:{},
+    s:{from:'Albox',course:'Altorreal Golf Club',vehicle:'Mercedes GLC 220D 4 Matic',fuel:1.5,ret:true,people:1,extras:0,memFee:2500,memRounds:60,mode:'golf',place:'Paris'},
+    places:['Paris']
+  };
+  var D=null, stored=true;
+  function load(){
+    try{var r=localStorage.getItem(KEY); if(r){var o=JSON.parse(r); if(o&&o.s) return o;}}catch(e){stored=false}
+    return JSON.parse(JSON.stringify(defaults));
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){stored=false;note()}}
+  D=load();
+  if(!D.places) D.places=['Paris'];
+  if(!D.s.mode) D.s.mode='golf';
+  if(!D.s.place) D.s.place=D.places[0]||'';
+  var $=function(id){return document.getElementById(id)};
+  var eur=function(n){return '€'+(isFinite(n)?n:0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})};
+  var num=function(v){var n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>=0?n:0};
+  var pair=function(f,c){return f+'|'+c};
+  function golf(){return D.s.mode!=='trip'}
+  function cur(){return golf()?D.s.course:D.s.place}
+  function list(){return golf()?D.courses:D.places}
+  function getDist(f,c){var d=D.dist[pair(f,c)]; return d==null?null:d}
+  function vehicle(){return D.vehicles.find(function(v){return v.n===D.s.vehicle})||D.vehicles[0]}
+  function fill(sel,items,cur){sel.innerHTML='';items.forEach(function(t){var o=document.createElement('option');o.value=t;o.textContent=t;if(t===cur)o.selected=true;sel.appendChild(o)})}
+  function note(){$('storeNote').textContent=stored?'Everything is saved on this phone, in this browser.':'This browser is not keeping saved data, so changes will be lost when you close the page.'}
+
+  function costFor(f,c,dist){
+    var km=dist*(D.s.ret?2:1), v=vehicle();
+    var fuel=km/100*v.c*D.s.fuel, p=Math.max(1,D.s.people);
+    var fee=golf()?(D.fees[c]||0):0, ex=D.s.extras||0;
+    return {km:km,fuel:fuel,share:fuel/p,fee:fee,ex:ex,per:fuel/p+fee+ex,group:fuel+(fee+ex)*p,p:p};
+  }
+
+  function render(){
+    applyMode();
+    var s=D.s, d=getDist(s.from,cur()), v=vehicle();
+    $('oneway').setAttribute('aria-pressed',!s.ret);
+    $('return').setAttribute('aria-pressed',s.ret);
+    $('people').textContent=s.people;
+    var rows=$('rows'); rows.innerHTML='';
+    var dist=num($('dist').value);
+    var r=costFor(s.from,cur(),dist);
+    $('outPer').textContent=eur(r.per);
+    $('outPerLbl').textContent=r.p>1?'per person':(golf()?'for the day':'for the journey');
+    function add(a,b,dim){var x=document.createElement('span'),y=document.createElement('span');x.textContent=a;y.textContent=b;if(dim){x.className='dim';y.className='dim'}rows.appendChild(x);rows.appendChild(y)}
+    add('Driving '+Math.round(r.km)+' km '+(s.ret?'return':'one way'),'');
+    add('Fuel for the trip',eur(r.fuel));
+    if(r.p>1) add('Your share of fuel ('+r.p+' players)',eur(r.share));
+    if(golf()) add('Green fee',eur(r.fee));
+    add(golf()?'Extras':'Tolls and parking',eur(r.ex));
+    if(r.p>1) add('Whole group together',eur(r.group),true);
+    if(r.km>0) add('Fuel cost per km',eur(r.fuel/r.km),true);
+    $('hint').textContent=dist>0?'':'Enter the distance to see the fuel cost.';
+    var dn=$('distNote');
+    if(d!=null && dist===d){dn.innerHTML='<span class="saved">Saved</span> for '+esc(s.from)+' to '+esc(cur())+'.'}
+    else if(dist>0){dn.innerHTML='Not saved yet for this pair. It saves when you finish typing.'}
+    else{dn.textContent='Type the distance once and it is remembered for this pair, in both directions.'}
+    $('feeNote').textContent=(D.fees[s.course]>0?'Saved for ':'The green fee is remembered for ')+s.course+'.';
+    var mf=num(D.s.memFee), mr=Math.max(1,num(D.s.memRounds));
+    $('memOut').textContent=mf>0?'Works out at '+eur(mf/mr)+' a round.':'';
+    $('mapsLink').href='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(s.from)+'&destination='+encodeURIComponent(cur());
+    renderCmp(); renderDistList();
+  }
+  function applyMode(){
+    var g=golf();
+    $('mGolf').setAttribute('aria-pressed',g); $('mTrip').setAttribute('aria-pressed',!g);
+    $('sub').textContent=g?'Fuel, green fee and extras for a day out.':'Fuel and tolls for any journey.';
+    $('courseLbl').textContent=g?'Course':'Destination';
+    $('extrasLbl').textContent=g?'Buggy, lunch, drinks (€)':'Tolls and parking (€)';
+    $('costH').textContent=g?'On the course':'Other costs';
+    $('cmpH').textContent=g?'Compare courses from here':'Compare destinations from here';
+    $('addCourseLbl').textContent=g?'New course':'New destination';
+    $('feeField').hidden=!g; $('feeNote').hidden=!g; $('memBox').hidden=!g;
+    $('from').hidden=!g; $('fromTxt').hidden=g; $('course').hidden=!g; $('toTxt').hidden=g;
+    $('fromLbl').htmlFor=g?'from':'fromTxt'; $('courseLbl').htmlFor=g?'course':'toTxt';
+  }
+  function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+  function renderCmp(){
+    var s=D.s, items=[];
+    list().forEach(function(c){var d=getDist(s.from,c); if(d!=null){var r=costFor(s.from,c,d); items.push({c:c,d:d,r:r})}});
+    items.sort(function(a,b){return a.r.per-b.r.per});
+    var t=$('cmp');
+    if(!items.length){t.innerHTML='';$('cmpNote').textContent='Save distances from '+s.from+' and the '+(golf()?'courses':'destinations')+' line up here, cheapest first.';return}
+    var h='<tr><th>Course</th><th>km</th><th>Per person</th></tr>';
+    items.forEach(function(i){h+='<tr'+(i.c===cur()?' class="cur"':'')+'><td>'+esc(i.c)+'</td><td>'+Math.round(i.d)+'</td><td>'+eur(i.r.per)+'</td></tr>'});
+    t.innerHTML=h;
+    $('cmpNote').textContent='Uses the vehicle, fuel price, '+(s.ret?'return trip':'one-way trip')+' and extras set above'+(golf()?', and each course’s saved green fee.':'.');
+  }
+  function twoStep(btn,idle,fn){
+    var timer=null; btn.textContent=idle;
+    btn.onclick=function(){
+      if(timer){clearTimeout(timer);timer=null;btn.textContent=idle;fn();return}
+      btn.textContent='Tap again to confirm';
+      timer=setTimeout(function(){timer=null;btn.textContent=idle},4000);
+    };
+  }
+  var lastSig=null;
+  function renderDistList(){
+    var el=$('distList'), sig=JSON.stringify(D.dist);
+    if(sig===lastSig) return;
+    lastSig=sig; el.innerHTML='';
+    var seen={}, n=0;
+    Object.keys(D.dist).sort().forEach(function(k){
+      var p=k.split('|'), rk=p[1]+'|'+p[0];
+      if(seen[rk]) return; seen[k]=1; n++;
+      var row=document.createElement('div'); row.className='dist-line';
+      var a=document.createElement('span'); a.textContent=p[0]+' \u2194 '+p[1]+' \u00b7 '+D.dist[k]+' km';
+      var b=document.createElement('button'); b.type='button'; b.className='btn link';
+      twoStep(b,'Remove',function(){delete D.dist[k];delete D.dist[rk];save();syncInputs();render()});
+      row.appendChild(a); row.appendChild(b); el.appendChild(row);
+    });
+    if(!n){var m=document.createElement('p');m.className='note';m.textContent='None yet.';el.appendChild(m)}
+  }
+  function fillRm(){
+    var sel=$('rmSel'); sel.innerHTML='';
+    [['f','Starting places',D.froms],['p','Journey destinations',D.places],['c','Courses',D.courses]].forEach(function(g){
+      if(!g[2].length) return;
+      var og=document.createElement('optgroup'); og.label=g[1];
+      g[2].forEach(function(x){var o=document.createElement('option');o.value=g[0]+':'+x;o.textContent=x;og.appendChild(o)});
+      sel.appendChild(og);
+    });
+  }
+
+  function syncInputs(){
+    var s=D.s,v=vehicle();
+    fill($('from'),D.froms,s.from); fill($('course'),list(),cur());
+    $('fromTxt').value=s.from; $('toTxt').value=s.place;
+    dl('fromList',D.froms); dl('toList',D.places); fillRm(); fill($('vehicle'),D.vehicles.map(function(x){return x.n}),v.n);
+    s.vehicle=v.n;
+    $('cons').value=v.c; $('fuel').value=s.fuel;
+    $('fee').value=D.fees[s.course]||''; $('extras').value=s.extras||'';
+    var d=getDist(s.from,cur()); $('dist').value=d==null?'':d;
+    $('memFee').value=s.memFee; $('memRounds').value=s.memRounds;
+  }
+  function dl(id,items){var el=$(id);el.innerHTML='';items.forEach(function(x){var o=document.createElement('option');o.value=x;el.appendChild(o)})}
+  function pickPair(){var d=getDist(D.s.from,cur());$('dist').value=d==null?'':d;$('fee').value=D.fees[D.s.course]||''}
+
+  $('from').onchange=function(){D.s.from=this.value;pickPair();save();render()};
+  $('course').onchange=function(){if(golf())D.s.course=this.value;else D.s.place=this.value;pickPair();save();render()};
+  $('fromTxt').onchange=function(){var v=this.value.trim();if(!v)return;if(D.froms.indexOf(v)<0)D.froms.push(v);D.s.from=v;save();syncInputs();render()};
+  $('toTxt').onchange=function(){var v=this.value.trim();if(!v)return;if(D.places.indexOf(v)<0)D.places.push(v);D.s.place=v;save();syncInputs();render()};
+  $('vehicle').onchange=function(){D.s.vehicle=this.value;$('cons').value=vehicle().c;save();render()};
+  $('cons').oninput=function(){vehicle().c=num(this.value);save();render()};
+  $('fuel').oninput=function(){D.s.fuel=num(this.value);save();render()};
+  $('dist').oninput=render;
+  $('dist').onchange=function(){var n=num(this.value);if(n>0){D.dist[pair(D.s.from,cur())]=n;D.dist[pair(cur(),D.s.from)]=n;save()}render()};
+  $('fee').oninput=function(){D.fees[D.s.course]=num(this.value);save();render()};
+  $('extras').oninput=function(){D.s.extras=num(this.value);save();render()};
+  $('oneway').onclick=function(){D.s.ret=false;save();render()};
+  $('return').onclick=function(){D.s.ret=true;save();render()};
+  $('pMinus').onclick=function(){D.s.people=Math.max(1,D.s.people-1);save();render()};
+  $('pPlus').onclick=function(){D.s.people=Math.min(8,D.s.people+1);save();render()};
+  $('memFee').oninput=function(){D.s.memFee=num(this.value);save();render()};
+  $('memRounds').oninput=function(){D.s.memRounds=num(this.value);save();render()};
+  $('useMem').onclick=function(){var mr=Math.max(1,num(D.s.memRounds));var f=Math.round(num(D.s.memFee)/mr*100)/100;D.fees[D.s.course]=f;$('fee').value=f;save();render()};
+
+  function addTo(list,inputId,sel){
+    var t=$(inputId).value.trim(); if(!t) return;
+    if(D[list].indexOf(t)<0) D[list].push(t);
+    D.s[sel]=t; $(inputId).value=''; save(); syncInputs(); render();
+  }
+  $('addFromBtn').onclick=function(){addTo('froms','addFrom','from')};
+  $('addCourseBtn').onclick=function(){if(golf())addTo('courses','addCourse','course');else addTo('places','addCourse','place')};
+  $('mGolf').onclick=function(){D.s.mode='golf';save();syncInputs();render()};
+  $('mTrip').onclick=function(){D.s.mode='trip';save();syncInputs();render()};
+  $('addVehBtn').onclick=function(){
+    var n=$('addVeh').value.trim(),c=num($('addVehCons').value); if(!n||!c) return;
+    if(!D.vehicles.some(function(v){return v.n===n})) D.vehicles.push({n:n,c:c});
+    D.s.vehicle=n; $('addVeh').value='';$('addVehCons').value=''; save(); syncInputs(); render();
+  };
+
+  twoStep($('rmBtn'),'Remove',function(){
+    var v=$('rmSel').value; if(!v) return;
+    var k=v.charAt(0), name=v.slice(2), L={f:'froms',p:'places',c:'courses'}[k];
+    D[L]=D[L].filter(function(x){return x!==name});
+    if(D.froms.indexOf(name)<0&&D.places.indexOf(name)<0&&D.courses.indexOf(name)<0){
+      Object.keys(D.dist).forEach(function(key){var q=key.split('|');if(q[0]===name||q[1]===name)delete D.dist[key]});
+      delete D.fees[name];
+    }
+    if(D.s.from===name) D.s.from=D.froms[0]||'';
+    if(D.s.place===name) D.s.place=D.places[0]||'';
+    if(D.s.course===name) D.s.course=D.courses[0]||'';
+    save(); syncInputs(); render();
+  });
+  note(); syncInputs(); render();
+})();
+</script>
+
+</body></html>
